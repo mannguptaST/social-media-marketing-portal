@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
+import { APP_NAME, APP_INITIAL } from "@/lib/brand";
 
 export default function Login() {
   const supabase = getBrowserSupabase();
@@ -27,9 +28,9 @@ export default function Login() {
   return (
     <div className="mx-auto mt-16 max-w-sm rounded-xl border border-emerald-100 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-600 text-lg text-white">S</span>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-600 text-lg text-white">{APP_INITIAL}</span>
         <div>
-          <p className="font-bold leading-none">FitApp Portal</p>
+          <p className="font-bold leading-none">{APP_NAME} Portal</p>
           <p className="text-xs text-slate-500">Sign in to continue</p>
         </div>
       </div>

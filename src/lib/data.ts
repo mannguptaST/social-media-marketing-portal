@@ -1,5 +1,8 @@
 // Sample data. Phase 2 replaces these with Supabase + Meta / YouTube / LinkedIn APIs.
 
+import { APP_NAME } from "./brand";
+const brand = (s: string) => s.replaceAll("FitApp", APP_NAME);
+
 export type Platform = "Instagram" | "YouTube" | "LinkedIn" | "Facebook";
 export type PostStatus = "Draft" | "Pending approval" | "Approved" | "Scheduled" | "Published";
 
@@ -14,7 +17,7 @@ export type Post = {
   status: PostStatus;
 };
 
-export const posts: Post[] = [
+const rawPosts: Post[] = [
   { id: "p1", title: "Meet the FitApp mascot", caption: "Every step counts. Say hi to the FitApp mascot! 👟💚 #FitApp #WalkMore", platform: "Instagram", format: "Reel", date: "2026-12-14", time: "18:00", status: "Pending approval" },
   { id: "p2", title: "5 reasons to walk 8,000 steps", caption: "Small steps, big change. Swipe for 5 reasons to start today.", platform: "Instagram", format: "Carousel", date: "2026-12-15", time: "12:00", status: "Pending approval" },
   { id: "p3", title: "How FitApp rewards work", caption: "Walk. Earn. Redeem. Here is how brand deals unlock in FitApp.", platform: "YouTube", format: "Video", date: "2026-12-16", time: "17:00", status: "Draft" },
@@ -40,7 +43,7 @@ export const weekly = [
   { d: "Sun", reach: 2400, eng: 200 },
 ];
 
-export const comments = [
+const rawComments = [
   { id: "c1", user: "@rahul.fit", text: "Where can I download the app?", suggested: "Hi Rahul! FitApp is coming soon. Follow us to get the launch link first 💚", status: "Needs approval" },
   { id: "c2", user: "@priya_walks", text: "Love the mascot 😍", suggested: "Thank you Priya! He loves walking with you 👟", status: "Needs approval" },
   { id: "c3", user: "@gym_buddy", text: "Do rewards work with any brand?", suggested: "We are partnering with fitness and wellness brands. More soon!", status: "Auto-replied" },
@@ -90,3 +93,6 @@ export const report = {
   ],
   next: ["Finish API approvals", "Publish 3 reels a week", "Send first 5 partnership emails"],
 };
+
+export const posts: Post[] = rawPosts.map((p) => ({ ...p, title: brand(p.title), caption: brand(p.caption) }));
+export const comments = rawComments.map((c) => ({ ...c, suggested: brand(c.suggested) }));

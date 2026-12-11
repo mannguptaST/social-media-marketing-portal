@@ -2,14 +2,15 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Shell from "@/components/Shell";
+import { APP_NAME } from "@/lib/brand";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "FitApp Marketing Portal",
-  description: "Content, analytics, outreach and meetings for FitApp, managed by AAGIC",
-  appleWebApp: { capable: true, title: "FitApp", statusBarStyle: "default" },
+  title: `${APP_NAME} Marketing Portal`,
+  description: `Content, analytics, outreach and meetings for ${APP_NAME}, managed by AAGIC`,
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

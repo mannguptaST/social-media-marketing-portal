@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getBrowserSupabase } from "@/lib/supabase-browser";
+import { APP_NAME, APP_INITIAL } from "@/lib/brand";
 
 const nav = [
   { href: "/", label: "Dashboard", icon: "▦" },
@@ -36,9 +37,9 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen md:flex">
       <aside className="hidden md:flex md:w-60 md:flex-col md:border-r md:border-emerald-100 md:bg-white md:p-4">
         <div className="mb-6 flex items-center gap-2 px-2">
-          <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-600 text-lg text-white">S</span>
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-emerald-600 text-lg text-white">{APP_INITIAL}</span>
           <div>
-            <p className="font-bold leading-none">FitApp</p>
+            <p className="font-bold leading-none">{APP_NAME}</p>
             <p className="text-xs text-slate-500">Marketing Portal</p>
           </div>
         </div>
@@ -62,8 +63,8 @@ export default function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1 pb-20 md:pb-0">
         <header className="flex items-center gap-2 border-b border-emerald-100 bg-white px-4 py-3 md:hidden">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-white">S</span>
-          <p className="font-bold">FitApp Portal</p>
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-white">{APP_INITIAL}</span>
+          <p className="font-bold">{APP_NAME} Portal</p>
           <Link href="/integrations" className="ml-auto text-sm text-emerald-700">Settings</Link>
           <button onClick={signOut} className="text-sm text-slate-500">Sign out</button>
         </header>
