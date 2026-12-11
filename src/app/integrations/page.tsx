@@ -11,34 +11,102 @@ type MetaStatus = {
   accounts: { pageName: string; instagramUsername: string | null }[];
 };
 
-const messages: Record<string, { tone: string; text: string }> = {
-  connected: { tone: "bg-emerald-50 text-emerald-800", text: "Meta connected." },
-  denied: { tone: "bg-amber-50 text-amber-800", text: "You cancelled the Meta permission screen. Nothing was connected." },
-  bad_state: { tone: "bg-rose-50 text-rose-800", text: "The connection check failed. Please click Connect Meta again." },
-  not_configured: { tone: "bg-amber-50 text-amber-800", text: "The Meta app keys are not set up yet." },
-  save_failed: { tone: "bg-rose-50 text-rose-800", text: "Meta connected, but saving it failed. Check the database setup." },
-  failed: { tone: "bg-rose-50 text-rose-800", text: "Could not finish connecting to Meta. Try again." },
+type GoogleStatus = {
+  configured: boolean;
+  connected: boolean;
+  hasRefreshToken: boolean;
+  email: string | null;
+  channel: string | null;
+  features: { youtube: boolean; gmail: boolean; calendar: boolean };
 };
 
-export default function Integrations() {
-  const [meta, setMeta] = useState<MetaStatus | null>(null);
+type Flags = Record<string, { tone: string; text: string }>;
+
+const flagMessages = (name: string): Flags => ({
+  connected: { tone: "bg-emerald-50 text-emerald-800", text: `${name} connected.` },
+  denied: { tone: "bg-amber-50 text-amber-800", text: `You cancelled the ${name} permission screen. Nothing was connected.` },
+  bad_state: { tone: "bg-rose-50 text-rose-800", text: "The connection check failed. Please click Connect again." },
+  not_configured: { tone: "bg-amber-50 text-amber-800", text: `The ${name} app keys are not set up yet.` },
+  save_failed: { tone: "bg-rose-50 text-rose-800", text: `${name} connected, but saving it failed. Check the database setup.` },
+  failed: { tone: "bg-rose-50 text-rose-800", text: `Could not finish connecting to ${name}. Try again.` },
+});
+
+function useStatus<T>(url: string, param: string) {
+  const [data, setData] = useState<T | null>(null);
   const [flag, setFlag] = useState("");
   const [unavailable, setUnavailable] = useState(false);
-
   useEffect(() => {
-    fetch("/api/meta/status", { cache: "no-store" })
+    fetch(url, { cache: "no-store" })
       .then(async (r) => {
-        setFlag(new URLSearchParams(window.location.search).get("meta") ?? "");
-        if (r.ok) setMeta(await r.json());
+        setFlag(new URLSearchParams(window.location.search).get(param) ?? "");
+        if (r.ok) setData(await r.json());
         else setUnavailable(true);
       })
       .catch(() => setUnavailable(true));
-  }, []);
+  }, [url, param]);
+  return { data, flag, unavailable };
+}
 
-  const msg = messages[flag];
-  const others = integrations.filter((i) => !i.name.startsWith("Meta"));
-  const status = meta?.connected ? "Connected" : "Not connected";
-  const hasInstagram = meta?.accounts.some((a) => a.instagramUsername);
+function ConnectCard(props: {
+  title: string;
+  sub: string;
+  connected: boolean;
+  configured: boolean;
+  missingNote: string;
+  connectHref: string;
+  unavailable: boolean;
+  lines: string[];
+  warning?: string;
+}) {
+  const status = props.connected ? "Connected" : "Not connected";
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold">{props.title}</p>
+          <p className="text-xs text-slate-500">{props.sub}</p>
+          {props.unavailable && <p className="mt-1 text-xs text-amber-700">Needs the database connected before it can be used.</p>}
+          {!props.unavailable && !props.configured && <p className="mt-1 text-xs text-amber-700">{props.missingNote}</p>}
+          {props.warning && <p className="mt-1 text-xs text-amber-700">{props.warning}</p>}
+          {props.lines.map((l) => (
+            <p key={l} className="mt-1 text-sm">{l}</p>
+          ))}
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <Badge tone={statusTone(status)}>{status}</Badge>
+          {props.configured && (
+            // A plain link on purpose: the browser must leave the app for the permission screen.
+            <a href={props.connectHref} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white">
+              {props.connected ? "Reconnect" : "Connect"}
+            </a>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+export default function Integrations() {
+  const meta = useStatus<MetaStatus>("/api/meta/status", "meta");
+  const google = useStatus<GoogleStatus>("/api/google/status", "google");
+
+  const msg = flagMessages("Meta")[meta.flag] ?? flagMessages("Google")[google.flag];
+  const others = integrations.filter((i) => !i.name.startsWith("Meta") && !i.name.startsWith("YouTube") && i.name !== "Gmail" && i.name !== "Google Calendar");
+
+  const m = meta.data;
+  const g = google.data;
+  const metaLines = m?.accounts.map((a) => `${a.pageName}${a.instagramUsername ? ` · @${a.instagramUsername}` : ""}`) ?? [];
+  const metaWarning = m?.connected && !m.accounts.some((a) => a.instagramUsername)
+    ? "Connected, but no Instagram Professional account is linked to your Facebook Page."
+    : undefined;
+
+  const googleLines: string[] = [];
+  if (g?.email) googleLines.push(g.email);
+  if (g?.channel) googleLines.push(`YouTube channel: ${g.channel}`);
+  if (g?.connected) {
+    googleLines.push(`Can use: ${[g.features.youtube && "YouTube", g.features.gmail && "Gmail", g.features.calendar && "Calendar"].filter(Boolean).join(", ") || "nothing yet"}`);
+  }
+  const googleWarning = g?.connected && !g.hasRefreshToken ? "Google did not give a long-lived token. Click Reconnect and accept all permissions." : undefined;
 
   return (
     <>
@@ -46,35 +114,28 @@ export default function Integrations() {
       {msg && <p className={`mb-4 rounded-lg p-3 text-sm ${msg.tone}`}>{msg.text}</p>}
 
       <div className="space-y-3">
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold">Meta (Instagram + Facebook)</p>
-              <p className="text-xs text-slate-500">Publish, comments, insights</p>
-              {unavailable && <p className="mt-1 text-xs text-amber-700">Needs the database connected before it can be used.</p>}
-              {meta && !meta.configured && <p className="mt-1 text-xs text-amber-700">Waiting for the Meta app ID and secret to be added.</p>}
-              {meta?.connected && !hasInstagram && (
-                <p className="mt-1 text-xs text-amber-700">Connected, but no Instagram Professional account is linked to your Facebook Page.</p>
-              )}
-              {meta?.accounts.map((a) => (
-                <p key={a.pageName} className="mt-1 text-sm">
-                  {a.pageName}{a.instagramUsername ? ` · @${a.instagramUsername}` : ""}
-                </p>
-              ))}
-              {meta?.expiresAt && <p className="mt-1 text-xs text-slate-400">Renew before {new Date(meta.expiresAt).toLocaleDateString("en-IN")}</p>}
-            </div>
-            <div className="flex flex-col items-end gap-2">
-              <Badge tone={statusTone(status)}>{status}</Badge>
-              {meta?.configured && (
-                // A plain link on purpose: the browser must leave the app for Meta's permission screen.
-                <a href="/api/meta/connect" className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white">
-                  {meta.connected ? "Reconnect" : "Connect Meta"}
-                </a>
-              )}
-            </div>
-          </div>
-        </Card>
-
+        <ConnectCard
+          title="Meta (Instagram + Facebook)"
+          sub="Publish, comments, insights"
+          connected={Boolean(m?.connected)}
+          configured={Boolean(m?.configured)}
+          missingNote="Waiting for the Meta app ID and secret to be added."
+          connectHref="/api/meta/connect"
+          unavailable={meta.unavailable}
+          lines={metaLines}
+          warning={metaWarning}
+        />
+        <ConnectCard
+          title="Google (YouTube, Gmail, Calendar)"
+          sub="Upload videos, send approved outreach emails, meeting reminders"
+          connected={Boolean(g?.connected)}
+          configured={Boolean(g?.configured)}
+          missingNote="Waiting for the Google client ID and secret to be added."
+          connectHref="/api/google/connect"
+          unavailable={google.unavailable}
+          lines={googleLines}
+          warning={googleWarning}
+        />
         {others.map((i) => (
           <Card key={i.name}>
             <div className="flex flex-wrap items-start justify-between gap-2">
