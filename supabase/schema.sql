@@ -61,3 +61,8 @@ alter table outreach enable row level security;
 alter table meetings enable row level security;
 alter table tasks enable row level security;
 alter table integration_tokens enable row level security;
+
+-- The portal's server code uses the service role key. Tables are not exposed
+-- to the Data API automatically, so grant access explicitly.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
