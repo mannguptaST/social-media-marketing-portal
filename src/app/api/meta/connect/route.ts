@@ -16,7 +16,10 @@ export async function GET(req: Request) {
   dialog.searchParams.set("client_id", cfg.appId);
   dialog.searchParams.set("redirect_uri", redirectUri(origin));
   dialog.searchParams.set("state", state);
-  dialog.searchParams.set("scope", META_SCOPES.join(","));
+  // Facebook Login for Business uses a saved "configuration" in place of a scope list.
+  const configId = process.env.META_CONFIG_ID;
+  if (configId) dialog.searchParams.set("config_id", configId);
+  else dialog.searchParams.set("scope", META_SCOPES.join(","));
   dialog.searchParams.set("response_type", "code");
 
   const res = NextResponse.redirect(dialog);
