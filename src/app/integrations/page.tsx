@@ -8,7 +8,7 @@ type MetaStatus = {
   configured: boolean;
   connected: boolean;
   expiresAt: string | null;
-  accounts: { pageName: string; instagramUsername: string | null }[];
+  instagram: { username: string | null; accountType: string | null } | null;
 };
 
 type GoogleStatus = {
@@ -90,15 +90,14 @@ export default function Integrations() {
   const meta = useStatus<MetaStatus>("/api/meta/status", "meta");
   const google = useStatus<GoogleStatus>("/api/google/status", "google");
 
-  const msg = flagMessages("Meta")[meta.flag] ?? flagMessages("Google")[google.flag];
-  const others = integrations.filter((i) => !i.name.startsWith("Meta") && !i.name.startsWith("YouTube") && i.name !== "Gmail" && i.name !== "Google Calendar");
+  const msg = flagMessages("Instagram")[meta.flag] ?? flagMessages("Google")[google.flag];
+  const others = integrations.filter((i) => !i.name.startsWith("Meta") && !i.name.startsWith("Instagram") && !i.name.startsWith("YouTube") && i.name !== "Gmail" && i.name !== "Google Calendar");
 
   const m = meta.data;
   const g = google.data;
-  const metaLines = m?.accounts.map((a) => `${a.pageName}${a.instagramUsername ? ` · @${a.instagramUsername}` : ""}`) ?? [];
-  const metaWarning = m?.connected && !m.accounts.some((a) => a.instagramUsername)
-    ? "Connected, but no Instagram Professional account is linked to your Facebook Page."
-    : undefined;
+  const metaLines: string[] = [];
+  if (m?.instagram) metaLines.push(`@${m.instagram.username ?? "instagram"}${m.instagram.accountType ? ` · ${m.instagram.accountType.toLowerCase()}` : ""}`);
+  if (m?.expiresAt) metaLines.push(`Renew before ${new Date(m.expiresAt).toLocaleDateString("en-IN")}`);
 
   const googleLines: string[] = [];
   if (g?.email) googleLines.push(g.email);
@@ -115,15 +114,14 @@ export default function Integrations() {
 
       <div className="space-y-3">
         <ConnectCard
-          title="Meta (Instagram + Facebook)"
-          sub="Publish, comments, insights"
+          title="Instagram"
+          sub="Publish posts and reels, comments, insights"
           connected={Boolean(m?.connected)}
           configured={Boolean(m?.configured)}
-          missingNote="Waiting for the Meta app ID and secret to be added."
+          missingNote="Waiting for the Instagram app ID and secret to be added."
           connectHref="/api/meta/connect"
           unavailable={meta.unavailable}
           lines={metaLines}
-          warning={metaWarning}
         />
         <ConnectCard
           title="Google (YouTube, Gmail, Calendar)"
