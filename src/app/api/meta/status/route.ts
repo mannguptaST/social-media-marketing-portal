@@ -11,9 +11,10 @@ export async function GET() {
   const { data, error } = await g.db.from("integration_tokens").select("expires_at, data").eq("platform", "meta").maybeSingle();
   if (error) return dbFail();
 
-  const accounts = ((data?.data as { accounts?: MetaAccount[] } | null)?.accounts ?? []).map((a) => ({
+  const stored = data?.data as { accounts?: MetaAccount[]; diagnostics?: { fromMe: number; grantedPages: number } } | null;
+  const accounts = (stored?.accounts ?? []).map((a) => ({
     pageName: a.pageName,
     instagramUsername: a.instagramUsername,
   }));
-  return NextResponse.json({ configured, connected: Boolean(data), expiresAt: data?.expires_at ?? null, accounts });
+  return NextResponse.json({ configured, connected: Boolean(data), expiresAt: data?.expires_at ?? null, accounts, diagnostics: stored?.diagnostics ?? null });
 }

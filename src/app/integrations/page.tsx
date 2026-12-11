@@ -9,6 +9,7 @@ type MetaStatus = {
   connected: boolean;
   expiresAt: string | null;
   accounts: { pageName: string; instagramUsername: string | null }[];
+  diagnostics: { fromMe: number; grantedPages: number } | null;
 };
 
 type GoogleStatus = {
@@ -96,9 +97,13 @@ export default function Integrations() {
   const m = meta.data;
   const g = google.data;
   const metaLines = m?.accounts.map((a) => `${a.pageName}${a.instagramUsername ? ` · @${a.instagramUsername}` : ""}`) ?? [];
-  const metaWarning = m?.connected && !m.accounts.some((a) => a.instagramUsername)
-    ? "Connected, but no Instagram Professional account is linked to your Facebook Page."
-    : undefined;
+  const metaWarning = !m?.connected
+    ? undefined
+    : m.accounts.length === 0
+      ? `Connected, but no Facebook Page came back (Pages from Meta: ${m.diagnostics?.fromMe ?? 0}, Pages granted: ${m.diagnostics?.grantedPages ?? 0}). Click Reconnect and tick the StepQ Officials Page.`
+      : !m.accounts.some((a) => a.instagramUsername)
+        ? "Page found, but no Instagram Professional account is linked to it."
+        : undefined;
 
   const googleLines: string[] = [];
   if (g?.email) googleLines.push(g.email);
