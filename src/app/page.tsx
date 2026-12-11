@@ -1,13 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { Badge, Card, PageHeader, statusTone } from "@/components/ui";
-import { kpis, meetings, posts, tasks, weekly } from "@/lib/data";
+import DataBanner from "@/components/DataBanner";
+import { kpis, meetings, posts as samplePosts, tasks as sampleTasks, weekly, type Post, type Task } from "@/lib/data";
+import { useList } from "@/lib/useList";
 
 export default function Dashboard() {
+  const postList = useList<Post>("/api/posts", samplePosts);
+  const taskList = useList<Task>("/api/tasks", sampleTasks);
+  const posts = postList.items;
+  const tasks = taskList.items;
   const pending = posts.filter((p) => p.status === "Pending approval");
   const max = Math.max(...weekly.map((w) => w.reach));
   return (
     <>
-      <PageHeader title="Dashboard" sub="Sample data until Meta, YouTube and LinkedIn are connected" />
+      <PageHeader title="Dashboard" sub="Numbers are sample data until Meta, YouTube and LinkedIn are connected" />
+      <DataBanner source={postList.source} empty={posts.length === 0 && tasks.length === 0} onSeeded={() => { postList.reload(); taskList.reload(); }} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {kpis.map((k) => (

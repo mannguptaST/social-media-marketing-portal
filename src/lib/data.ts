@@ -43,7 +43,7 @@ export const weekly = [
   { d: "Sun", reach: 2400, eng: 200 },
 ];
 
-const rawComments = [
+const rawComments: Reply[] = [
   { id: "c1", user: "@rahul.fit", text: "Where can I download the app?", suggested: "Hi Rahul! FitApp is coming soon. Follow us to get the launch link first 💚", status: "Needs approval" },
   { id: "c2", user: "@priya_walks", text: "Love the mascot 😍", suggested: "Thank you Priya! He loves walking with you 👟", status: "Needs approval" },
   { id: "c3", user: "@gym_buddy", text: "Do rewards work with any brand?", suggested: "We are partnering with fitness and wellness brands. More soon!", status: "Auto-replied" },
@@ -68,7 +68,7 @@ export const meetings = [
   { id: "m3", title: "Monthly performance evaluation", date: "2026-12-30", time: "16:00", with: "Client Founder", prep: "December report" },
 ];
 
-export const tasks = [
+export const tasks: Task[] = [
   { id: "t1", title: "Design 5 carousel slides: 8,000 steps", owner: "Intern", due: "2026-12-13", status: "In progress" },
   { id: "t2", title: "Shoot mascot walk video", owner: "Intern", due: "2026-12-14", status: "To do" },
   { id: "t3", title: "Compile 20 brand targets", owner: "Intern", due: "2026-12-15", status: "To do" },
@@ -95,4 +95,7 @@ export const report = {
 };
 
 export const posts: Post[] = rawPosts.map((p) => ({ ...p, title: brand(p.title), caption: brand(p.caption) }));
-export const comments = rawComments.map((c) => ({ ...c, suggested: brand(c.suggested) }));
+export const comments: Reply[] = rawComments.map((c) => ({ ...c, suggested: brand(c.suggested) }));
+
+export type Task = { id: string; title: string; owner: string; due: string; status: string };
+export type Reply = { id: string; user: string; text: string; suggested: string; status: string };
