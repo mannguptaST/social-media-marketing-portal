@@ -42,6 +42,37 @@ export default function Approvals() {
     posts.setItems((ps) => ps.map((p) => (p.id === id ? { ...p, status } : p)));
   }
 
+  async function saveReplyText(id: string, text: string) {
+    const saved = await send<Reply>("PATCH", `/api/comments/${id}`, { suggested: text });
+    if (!saved) return setError("Could not save that reply. Try again.");
+    setError("");
+    replies.setItems((rs) => rs.map((r) => (r.id === id ? saved : r)));
+  }
+
+  async function sendReply(r: Reply) {
+    if (!window.confirm(`Send this reply to ${r.user} on Instagram now?\n\n${r.suggested}`)) return;
+    setBusy(r.id);
+    setError("");
+    try {
+      const res = await fetch(`/api/comments/${r.id}/send`, { method: "POST" });
+      const j = (await res.json().catch(() => null)) as (Reply & { error?: string }) | null;
+      if (!res.ok || !j) setError(j?.error ?? "Sending failed. Try again.");
+      else replies.setItems((rs) => rs.map((x) => (x.id === r.id ? j : x)));
+    } catch {
+      setError("Sending failed. Check your connection and try again.");
+    }
+    setBusy("");
+  }
+
+  async function syncComments() {
+    setBusy("sync");
+    setError("");
+    const r = await send<{ added: number }>("POST", "/api/comments/sync");
+    setBusy("");
+    if (!r) return setError("Could not fetch comments. Is Instagram connected?");
+    await replies.reload();
+  }
+
   async function decideReply(id: string) {
     if (replies.source === "db") {
       const saved = await send<Reply>("PATCH", `/api/comments/${id}`, { status: "Approved" });
@@ -181,7 +212,14 @@ export default function Approvals() {
         {posts.items.filter(inQueue).length === 0 && posts.source !== "loading" && <p className="text-sm text-slate-500">No posts waiting.</p>}
       </div>
 
-      <h2 className="mb-2 font-semibold">Comment replies (our own posts only)</h2>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold">Comment replies (our own posts only)</h2>
+        {replies.source === "db" && (
+          <button onClick={syncComments} disabled={busy === "sync"} className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm disabled:opacity-60">
+            {busy === "sync" ? "Fetching..." : "Fetch new comments"}
+          </button>
+        )}
+      </div>
       <div className="space-y-3">
         {replies.items.map((c) => (
           <Card key={c.id}>
@@ -189,12 +227,31 @@ export default function Approvals() {
               <p className="text-sm"><span className="font-medium">{c.user}</span>: {c.text}</p>
               <Badge tone={statusTone(c.status)}>{c.status}</Badge>
             </div>
-            <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-sm text-slate-700">Suggested reply: {c.suggested}</p>
-            {c.status === "Needs approval" && (
-              <button onClick={() => decideReply(c.id)} className="mt-3 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white">
-                Approve reply
-              </button>
+            {replies.source === "db" && (c.status === "Needs approval" || c.status === "Approved") ? (
+              <textarea
+                key={c.id + c.suggested}
+                className="mt-2 w-full rounded-lg border border-slate-200 p-2 text-sm"
+                rows={2}
+                maxLength={2200}
+                placeholder="Write the reply here"
+                defaultValue={c.suggested}
+                onBlur={(e) => { if (e.target.value.trim() !== c.suggested) saveReplyText(c.id, e.target.value); }}
+              />
+            ) : (
+              <p className="mt-2 rounded-lg bg-emerald-50 p-2 text-sm text-slate-700">Reply: {c.suggested || "none"}</p>
             )}
+            <div className="mt-3 flex gap-2">
+              {c.status === "Needs approval" && (
+                <button onClick={() => decideReply(c.id)} disabled={!c.suggested.trim()} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
+                  Approve reply
+                </button>
+              )}
+              {replies.source === "db" && c.status === "Approved" && (
+                <button onClick={() => sendReply(c)} disabled={busy === c.id} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-60">
+                  {busy === c.id ? "Sending..." : "Send reply"}
+                </button>
+              )}
+            </div>
           </Card>
         ))}
       </div>

@@ -75,3 +75,5 @@ alter table posts add column if not exists permalink text;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('media', 'media', true, 52428800, array['image/jpeg','video/mp4','video/quicktime'])
 on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['image/jpeg','video/mp4','video/quicktime'];
+
+create unique index if not exists comment_replies_platform_comment_key on comment_replies (platform, comment_id);
