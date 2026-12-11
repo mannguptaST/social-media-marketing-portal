@@ -52,7 +52,8 @@ create table integration_tokens (
   platform text primary key,
   access_token text,
   refresh_token text,
-  expires_at timestamptz
+  expires_at timestamptz,
+  data jsonb
 );
 
 alter table posts enable row level security;
