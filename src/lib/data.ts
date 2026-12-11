@@ -4,7 +4,7 @@ import { APP_NAME } from "./brand";
 const brand = (s: string) => s.replaceAll("FitApp", APP_NAME);
 
 export type Platform = "Instagram" | "YouTube" | "LinkedIn" | "Facebook";
-export type PostStatus = "Draft" | "Pending approval" | "Approved" | "Scheduled" | "Published";
+export type PostStatus = "Draft" | "Pending approval" | "Approved" | "Scheduled" | "Publishing" | "Published";
 
 export type Post = {
   id: string;
@@ -15,6 +15,8 @@ export type Post = {
   date: string; // ISO date
   time: string;
   status: PostStatus;
+  mediaUrl?: string;
+  permalink?: string;
 };
 
 const rawPosts: Post[] = [

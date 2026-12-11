@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { bad, dbFail, guard, readJson } from "@/lib/server";
-import { FORMATS, PLATFORMS, isDate, isTime, oneOf, toPost, toScheduledAt } from "@/lib/mappers";
+import { FORMATS, PLATFORMS, isDate, isMediaUrl, isTime, oneOf, toPost, toScheduledAt } from "@/lib/mappers";
 
 export async function GET(req: Request) {
   const g = await guard();
@@ -27,10 +27,13 @@ export async function POST(req: Request) {
   if (!oneOf(FORMATS, format)) return bad("Unknown format");
   if (!isDate(b.date) || !isTime(b.time)) return bad("Date and time are required");
 
+  if (b.mediaUrl !== undefined && b.mediaUrl !== "" && !isMediaUrl(b.mediaUrl)) return bad("Unsupported media file");
+  const media_url = b.mediaUrl ? (b.mediaUrl as string) : null;
+
   // New posts always enter the approval queue. Nothing is published from here.
   const { data, error } = await g.db
     .from("posts")
-    .insert({ title, caption, platform: b.platform, format, scheduled_at: toScheduledAt(b.date, b.time), status: "Pending approval" })
+    .insert({ title, caption, platform: b.platform, format, scheduled_at: toScheduledAt(b.date, b.time), status: "Pending approval", media_url })
     .select("*")
     .single();
   if (error) return dbFail();

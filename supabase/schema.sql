@@ -67,3 +67,11 @@ alter table integration_tokens enable row level security;
 -- to the Data API automatically, so grant access explicitly.
 grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
+
+-- Publishing: media for a post, and the link once it is live.
+alter table posts add column if not exists media_url text;
+alter table posts add column if not exists permalink text;
+-- Public bucket for post media (JPEG images, MP4/MOV video, up to 50 MB). Instagram must be able to fetch the file.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('media', 'media', true, 52428800, array['image/jpeg','video/mp4','video/quicktime'])
+on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['image/jpeg','video/mp4','video/quicktime'];

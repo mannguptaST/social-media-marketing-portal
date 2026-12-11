@@ -30,6 +30,8 @@ export function toPost(r: Row): Post {
     date: d ? dateFmt.format(d) : "",
     time: d ? timeFmt.format(d) : "",
     status: r.status as Post["status"],
+    mediaUrl: r.media_url ?? undefined,
+    permalink: r.permalink ?? undefined,
   };
 }
 
@@ -53,3 +55,9 @@ export const toReply = (r: Row): Reply => ({
 
 export const isDate = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 export const isTime = (v: unknown): v is string => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+// Only files uploaded to our own public "media" bucket may be attached to a post.
+export function isMediaUrl(v: unknown): v is string {
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return typeof v === "string" && Boolean(base) && v.startsWith(`${base}/storage/v1/object/public/media/`) && /\.(jpe?g|mp4|mov)$/i.test(v);
+}
