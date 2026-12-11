@@ -1,10 +1,13 @@
-import type { Post, Reply, Task } from "./data";
+import type { OutreachItem, Post, Reply, Task } from "./data";
 
 export const PLATFORMS = ["Instagram", "YouTube", "LinkedIn", "Facebook"] as const;
 export const FORMATS = ["Reel", "Post", "Carousel", "Story", "Video"] as const;
 // The UI may only move a post between these. "Scheduled" and "Published" are set by the
 // publishing job once the platform APIs are connected, never by a button click.
 export const POST_PATCH_STATUSES = ["Draft", "Pending approval", "Approved"] as const;
+export const OUTREACH_KINDS = ["Brand collab: rewards", "Brand collab: creators"] as const;
+export const OUTREACH_CHANNELS = ["Email", "Instagram DM", "WhatsApp", "LinkedIn"] as const;
+export const OUTREACH_STAGES = ["To contact", "Draft ready", "Sent", "Replied"] as const;
 export const TASK_STATUSES = ["To do", "In progress", "Waiting", "Done"] as const;
 export const TASK_OWNERS = ["Intern", "Founder", "AAGIC"] as const;
 export const REPLY_PATCH_STATUSES = ["Needs approval", "Approved", "Skipped"] as const;
@@ -61,3 +64,18 @@ export function isMediaUrl(v: unknown): v is string {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   return typeof v === "string" && Boolean(base) && v.startsWith(`${base}/storage/v1/object/public/media/`) && /\.(jpe?g|mp4|mov)$/i.test(v);
 }
+
+export const todayIST = () => dateFmt.format(new Date());
+
+export const toOutreach = (r: Row): OutreachItem => ({
+  id: r.id as string,
+  brand: r.brand as string,
+  kind: r.kind ?? "",
+  channel: r.channel ?? "",
+  category: r.category ?? "",
+  contact: r.contact_email ?? "",
+  stage: r.stage as string,
+  draft: r.draft ?? "",
+  next: r.next_step ?? "",
+  firstMessagedOn: r.first_messaged_on ?? "",
+});

@@ -6,6 +6,19 @@ const brand = (s: string) => s.replaceAll("FitApp", APP_NAME);
 export type Platform = "Instagram" | "YouTube" | "LinkedIn" | "Facebook";
 export type PostStatus = "Draft" | "Pending approval" | "Approved" | "Scheduled" | "Publishing" | "Published";
 
+export type OutreachItem = {
+  id: string;
+  brand: string;
+  kind: string;
+  channel: string;
+  category: string;
+  contact: string;
+  stage: string;
+  draft: string;
+  next: string;
+  firstMessagedOn: string; // YYYY-MM-DD, empty until the first message goes out
+};
+
 export type Post = {
   id: string;
   title: string;

@@ -77,3 +77,9 @@ values ('media', 'media', true, 52428800, array['image/jpeg','video/mp4','video/
 on conflict (id) do update set public = true, file_size_limit = 52428800, allowed_mime_types = array['image/jpeg','video/mp4','video/quicktime'];
 
 create unique index if not exists comment_replies_platform_comment_key on comment_replies (platform, comment_id);
+
+-- Outreach tracking: which of the two message types, how it was sent, and the date of the FIRST message.
+alter table outreach add column if not exists kind text not null default 'Brand collab: rewards';
+alter table outreach add column if not exists channel text not null default 'Email';
+alter table outreach add column if not exists first_messaged_on date;
+alter table outreach add column if not exists created_at timestamptz default now();
